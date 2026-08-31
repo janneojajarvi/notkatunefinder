@@ -9,65 +9,42 @@ const NOTKA_MIDI_SET = new Set([
 let abcDatabase = [];
 let currentTuneABC = "";
 
-// Ladattavat tietokantatiedostot
+// Sävellajien kiinteät etumerkit (Key signature accidental offsets)
+const KEY_SIGNATURES = {
+    'C': {}, 'AM': {}, 'HP': {}, 'Hp': {},
+    'G': { 'F': 1 }, 'EM': { 'F': 1 },
+    'D': { 'F': 1, 'C': 1 }, 'BM': { 'F': 1, 'C': 1 },
+    'A': { 'F': 1, 'C': 1, 'G': 1 }, 'F#M': { 'F': 1, 'C': 1, 'G': 1 },
+    'E': { 'F': 1, 'C': 1, 'G': 1, 'D': 1 }, 'C#M': { 'F': 1, 'C': 1, 'G': 1, 'D': 1 },
+    'B': { 'F': 1, 'C': 1, 'G': 1, 'D': 1, 'A': 1 }, 'G#M': { 'F': 1, 'C': 1, 'G': 1, 'D': 1, 'A': 1 },
+    'F#': { 'F': 1, 'C': 1, 'G': 1, 'D': 1, 'A': 1, 'E': 1 }, 'D#M': { 'F': 1, 'C': 1, 'G': 1, 'D': 1, 'A': 1, 'E': 1 },
+    'C#': { 'F': 1, 'C': 1, 'G': 1, 'D': 1, 'A': 1, 'E': 1, 'B': 1 }, 'A#M': { 'F': 1, 'C': 1, 'G': 1, 'D': 1, 'A': 1, 'E': 1, 'B': 1 },
+    'F': { 'B': -1 }, 'DM': { 'B': -1 },
+    'BB': { 'B': -1, 'E': -1 }, 'GM': { 'B': -1, 'E': -1 },
+    'EB': { 'B': -1, 'E': -1, 'A': -1 }, 'CM': { 'B': -1, 'E': -1, 'A': -1 },
+    'AB': { 'B': -1, 'E': -1, 'A': -1, 'D': -1 }, 'FM': { 'B': -1, 'E': -1, 'A': -1, 'D': -1 },
+    'DB': { 'B': -1, 'E': -1, 'A': -1, 'D': -1, 'G': -1 }, 'BBM': { 'B': -1, 'E': -1, 'A': -1, 'D': -1, 'G': -1 },
+    'GB': { 'B': -1, 'E': -1, 'A': -1, 'D': -1, 'G': -1, 'C': -1 }, 'EBM': { 'B': -1, 'E': -1, 'A': -1, 'D': -1, 'G': -1, 'C': -1 },
+    'CB': { 'B': -1, 'E': -1, 'A': -1, 'D': -1, 'G': -1, 'C': -1, 'F': -1 }, 'ABM': { 'B': -1, 'E': -1, 'A': -1, 'D': -1, 'G': -1, 'C': -1, 'F': -1 }
+};
+
 const DATA_URLS = [
-    "sessionSet01.js",
-    "esavelmat_kansantanssit.js",
-    "esavelmat_kansantanssit2.js",
-    "esavelmat_kjs.js",
-    "chinese1.js",
-    "sessionSet05.js",
-    "sessionSet06.js",
-    "sessionSet07.js",
-    "sessionSet08.js",
-    "sessionSet09.js",
-    "sessionSet10.js",
-    "sessionSet11.js",
-    "sessionSet12.js",
-    "sessionSet13.js",
-    "sessionSet14.js",
-    "sessionSet15.js",
-    "sessionSet16.js",
-    "sessionSet17.js",
-    "sessionSet18.js",
-    "extrasetti5.js",
-    "esavelmat_ls1.js",
-    "esavelmat_ls2.js",
-    "esavelmat_ls3.js",
-    "esavelmat_ls4.js",
-    "esavelmat_rs1.js",
-    "esavelmat_rs2.js",
-    "esavelmat_rs2_laaja.js",
-    "suomitest3.js",
-    "richardrobinsonbook.js",
-    "sekalaista01.js",
-    "FinnishTunes.js",
-    "FinnishTunes2.js",
-    "fsfolkdiktning01.js",
-    "fsfolkdiktning02.js",
-    "swedish2.js",
-    "norway1.js",
-    "dansk1.js",
-    "dansk2.js",
-    "dansk3.js",
-    "abctransposer.js",
-    "hardanger.js",
-    "nordbeck.js",
-    "esavelmat_hs1.js",
-    "bluesjazz.js",
-    "folkwikiExtra.js",
-    "folkwikiSet1.js",
-    "folkwikiSet2.js",
-    "folkwikiSet3.js"
+    "sessionSet01.js", "esavelmat_kansantanssit.js", "esavelmat_kansantanssit2.js", "esavelmat_kjs.js",
+    "chinese1.js", "sessionSet05.js", "sessionSet06.js", "sessionSet07.js", "sessionSet08.js",
+    "sessionSet09.js", "sessionSet10.js", "sessionSet11.js", "sessionSet12.js", "sessionSet13.js",
+    "sessionSet14.js", "sessionSet15.js", "sessionSet16.js", "sessionSet17.js", "sessionSet18.js",
+    "extrasetti5.js", "esavelmat_ls1.js", "esavelmat_ls2.js", "esavelmat_ls3.js", "esavelmat_ls4.js",
+    "esavelmat_rs1.js", "esavelmat_rs2.js", "esavelmat_rs2_laaja.js", "suomitest3.js", "richardrobinsonbook.js",
+    "sekalaista01.js", "FinnishTunes.js", "FinnishTunes2.js", "fsfolkdiktning01.js", "fsfolkdiktning02.js",
+    "swedish2.js", "norway1.js", "dansk1.js", "dansk2.js", "dansk3.js", "abctransposer.js",
+    "hardanger.js", "nordbeck.js", "esavelmat_hs1.js", "bluesjazz.js", "folkwikiExtra.js",
+    "folkwikiSet1.js", "folkwikiSet2.js", "folkwikiSet3.js"
 ];
 
 window.addEventListener("DOMContentLoaded", () => {
     loadGistData();
 });
 
-/**
- * Ladataan tiedostot skriptielementteinä ja kerätään globaaleihin muuttujiin määritellyt ABC-tiedot
- */
 async function loadGistData() {
     const loaderContainer = document.getElementById("loader-container");
     const loaderBar = document.getElementById("loader-bar");
@@ -77,8 +54,6 @@ async function loadGistData() {
 
     let totalFiles = DATA_URLS.length;
     let loadedFiles = 0;
-
-    // Taltioidaan ennen latausta globaalit muuttujat
     const beforeKeys = new Set(Object.keys(window));
 
     for (let i = 0; i < totalFiles; i++) {
@@ -91,7 +66,6 @@ async function loadGistData() {
         if (loaderPercent) loaderPercent.textContent = percent + "%";
     }
 
-    // Kerätään kaikki latauksen aikana luodut globaalit muuttujat tai taulukot
     const afterKeys = Object.keys(window);
     afterKeys.forEach(key => {
         if (!beforeKeys.has(key)) {
@@ -100,16 +74,12 @@ async function loadGistData() {
         }
     });
 
-    // Järjestetään kappaleet nimen mukaan
     abcDatabase.sort((a, b) => a.title.localeCompare(b.title, 'fi'));
 
     if (loaderContainer) loaderContainer.style.display = "none";
     initApp();
 }
 
-/**
- * Apufunktio JS-tiedoston dynaamiseen lataamiseen
- */
 function loadScript(src) {
     return new Promise((resolve, reject) => {
         const script = document.createElement('script');
@@ -120,9 +90,6 @@ function loadScript(src) {
     });
 }
 
-/**
- * Jäsentää ladatut ABC-merkkijonot tai -taulukot tietokantaan
- */
 function parseAndAddAbcData(data) {
     if (!data) return;
 
@@ -144,9 +111,6 @@ function parseAndAddAbcData(data) {
     }
 }
 
-/**
- * Pilkkoo ABC-merkkijonon erillisiksi kappaleiksi (X: ... koodilohkoiksi)
- */
 function processAbcString(rawContent, defaultTitle = '') {
     const rawTunes = rawContent.split(/(?=\nX:|\r?\nX:|^X:)/);
 
@@ -166,7 +130,6 @@ function processAbcString(rawContent, defaultTitle = '') {
             key = keyMatch[1].trim();
         }
 
-        // Varmistetaan ettei lisätä samaa kappaletta tuplana
         if (!abcDatabase.some(t => t.title === title && t.rawAbc === trimmed)) {
             abcDatabase.push({
                 title: title,
@@ -177,9 +140,6 @@ function processAbcString(rawContent, defaultTitle = '') {
     });
 }
 
-/**
- * Alustaa käyttöliittymän
- */
 function initApp() {
     const filterSelect = document.getElementById('filterSelect');
     const searchInput = document.getElementById('searchInput');
@@ -190,9 +150,6 @@ function initApp() {
     renderTuneList();
 }
 
-/**
- * Suodattaa ja näyttää kappaleluettelon
- */
 function renderTuneList() {
     const filterSelect = document.getElementById('filterSelect');
     const searchInput = document.getElementById('searchInput');
@@ -206,7 +163,7 @@ function renderTuneList() {
     listEl.innerHTML = '';
 
     let renderedCount = 0;
-    const maxRender = 300; // Rajoitus maks 300 kappaletta kerralla suorituskyvyn parantamiseksi
+    const maxRender = 300;
 
     for (let i = 0; i < abcDatabase.length; i++) {
         const tune = abcDatabase[i];
@@ -268,9 +225,6 @@ function renderTuneList() {
     }
 }
 
-/**
- * Avaa valitun kappaleen ja renderöi sen transponoituna Notka-haitarille
- */
 function selectTune(tune, fitInfo) {
     currentTuneABC = tune.rawAbc;
     const activeTranspose = fitInfo.canPlay ? fitInfo.transposeOffset : 0;
@@ -284,9 +238,9 @@ function selectTune(tune, fitInfo) {
 }
 
 /**
- * Laskee sävelen MIDI-korkeuden
+ * Laskee sävelen absoluuttisen MIDI-korkeuden huomioiden sävellajin etumerkit
  */
-function getPitchValue(accidental, noteChar, octaveMarks) {
+function getPitchValue(accidental, noteChar, octaveMarks, keyMap = {}) {
     let baseMap = {
         'C': 60, 'D': 62, 'E': 64, 'F': 65, 'G': 67, 'A': 69, 'B': 71, 'H': 71,
         'c': 72, 'd': 74, 'e': 76, 'f': 77, 'g': 79, 'a': 81, 'b': 83, 'h': 83
@@ -302,16 +256,26 @@ function getPitchValue(accidental, noteChar, octaveMarks) {
         }
     }
 
+    // Jos sävelelle on annettu tilapäismerkki (^, _, =), käytetään sitä
     if (accidental === '^') pitch += 1;
     else if (accidental === '^^') pitch += 2;
     else if (accidental === '_') pitch -= 1;
     else if (accidental === '__') pitch -= 2;
+    else if (accidental === '=') {
+        // Palautetaan puhtaaksi ilman sävellajin etumerkkiä
+    } else {
+        // Muuten sovelletaan kiinteän sävellajin etumerkkiä (esim. Db-duurissa C/E/G/A/B -> b)
+        let upperNote = noteChar.toUpperCase();
+        if (keyMap[upperNote]) {
+            pitch += keyMap[upperNote];
+        }
+    }
 
     return pitch;
 }
 
 /**
- * Etsii Notka-haitarille sopivan transponoinnin (-12...+12 puoliasteikkoa)
+ * Etsii transponoinnin huomioiden sävellajin etumerkit
  */
 function findBestNotkaTranspose(abcText) {
     const pitches = extractPitchesFromABC(abcText);
@@ -334,20 +298,31 @@ function findBestNotkaTranspose(abcText) {
 }
 
 /**
- * Poimii kappaleen sävelkorkeudet
+ * Poimii kappaleen sävelet huomioiden K:-riviltä sävellajin
  */
 function extractPitchesFromABC(abcText) {
     let pitches = [];
     const lines = abcText.split('\n');
+    let currentKeyMap = {};
 
     lines.forEach(line => {
         const trimmed = line.trim();
+
+        // Luetaan sävellaji K:-kentästä
+        if (trimmed.startsWith('K:')) {
+            let keyStr = trimmed.substring(2).trim().toUpperCase().replace(/\s+/g, '');
+            // Siistitään lisämääreet (esim. K: Db maj -> DB)
+            keyStr = keyStr.replace(/MAJ|MIN|MAJ|MIN|DOR|MIX|LYD|PHR|LOC/g, '');
+            currentKeyMap = KEY_SIGNATURES[keyStr] || {};
+            return;
+        }
+
         if (/^[A-Z]:/.test(trimmed) || trimmed.startsWith('%')) return;
 
         const noteRegex = /([\^_=]*)([A-Ga-gHh])([,']*)/g;
         let match;
         while ((match = noteRegex.exec(trimmed)) !== null) {
-            let p = getPitchValue(match[1], match[2], match[3]);
+            let p = getPitchValue(match[1], match[2], match[3], currentKeyMap);
             if (p !== null) {
                 pitches.push(p);
             }
@@ -358,7 +333,7 @@ function extractPitchesFromABC(abcText) {
 }
 
 /**
- * Renderöi ABC-nuotin automaattisella transponoinnilla
+ * Renderöi ABC-nuotin
  */
 function renderAbc(transposeShift = 0) {
     const paper = document.getElementById('paper');
