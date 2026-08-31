@@ -9,7 +9,7 @@ const NOTKA_MIDI_SET = new Set([
 let abcDatabase = [];
 let currentTuneABC = "";
 
-// Sävellajien kiinteät etumerkit (Key signature accidental offsets)
+// Sävellajien kiinteät etumerkit
 const KEY_SIGNATURES = {
     'C': {}, 'AM': {}, 'HP': {}, 'Hp': {},
     'G': { 'F': 1 }, 'EM': { 'F': 1 },
@@ -130,6 +130,7 @@ function processAbcString(rawContent, defaultTitle = '') {
             key = keyMatch[1].trim();
         }
 
+        // Estetään identtisten kappaleiden tuplaantuminen tietokannassa
         if (!abcDatabase.some(t => t.title === title && t.rawAbc === trimmed)) {
             abcDatabase.push({
                 title: title,
@@ -237,9 +238,6 @@ function selectTune(tune, fitInfo) {
     if (modal) modal.style.display = 'block';
 }
 
-/**
- * Laskee sävelen absoluuttisen MIDI-korkeuden huomioiden sävellajin etumerkit
- */
 function getPitchValue(accidental, noteChar, octaveMarks, keyMap = {}) {
     let baseMap = {
         'C': 60, 'D': 62, 'E': 64, 'F': 65, 'G': 67, 'A': 69, 'B': 71, 'H': 71,
@@ -256,15 +254,13 @@ function getPitchValue(accidental, noteChar, octaveMarks, keyMap = {}) {
         }
     }
 
-    // Jos sävelelle on annettu tilapäismerkki (^, _, =), käytetään sitä
     if (accidental === '^') pitch += 1;
     else if (accidental === '^^') pitch += 2;
     else if (accidental === '_') pitch -= 1;
     else if (accidental === '__') pitch -= 2;
     else if (accidental === '=') {
-        // Palautetaan puhtaaksi ilman sävellajin etumerkkiä
+        // Luonnollinen sävel
     } else {
-        // Muuten sovelletaan kiinteän sävellajin etumerkkiä (esim. Db-duurissa C/E/G/A/B -> b)
         let upperNote = noteChar.toUpperCase();
         if (keyMap[upperNote]) {
             pitch += keyMap[upperNote];
@@ -275,7 +271,7 @@ function getPitchValue(accidental, noteChar, octaveMarks, keyMap = {}) {
 }
 
 /**
- * Etsii transponoinnin huomioiden sävellajin etumerkit
+ * Etsii Notka-haitarille sopivan transponoinnin (-12...+12 puoliasteikkoa)
  */
 function findBestNotkaTranspose(abcText) {
     const pitches = extractPitchesFromABC(abcText);
@@ -297,9 +293,6 @@ function findBestNotkaTranspose(abcText) {
     return { canPlay: false, transposeOffset: 0 };
 }
 
-/**
- * Poimii kappaleen sävelet huomioiden K:-riviltä sävellajin
- */
 function extractPitchesFromABC(abcText) {
     let pitches = [];
     const lines = abcText.split('\n');
@@ -308,11 +301,9 @@ function extractPitchesFromABC(abcText) {
     lines.forEach(line => {
         const trimmed = line.trim();
 
-        // Luetaan sävellaji K:-kentästä
         if (trimmed.startsWith('K:')) {
             let keyStr = trimmed.substring(2).trim().toUpperCase().replace(/\s+/g, '');
-            // Siistitään lisämääreet (esim. K: Db maj -> DB)
-            keyStr = keyStr.replace(/MAJ|MIN|MAJ|MIN|DOR|MIX|LYD|PHR|LOC/g, '');
+            keyStr = keyStr.replace(/MAJ|MIN|DOR|MIX|LYD|PHR|LOC/g, '');
             currentKeyMap = KEY_SIGNATURES[keyStr] || {};
             return;
         }
@@ -333,7 +324,7 @@ function extractPitchesFromABC(abcText) {
 }
 
 /**
- * Renderöi ABC-nuotin
+ * Renderöi ABC-nuotin pakottaen alennusmerkinnät (b-sävellajit)
  */
 function renderAbc(transposeShift = 0) {
     const paper = document.getElementById('paper');
@@ -343,6 +334,7 @@ function renderAbc(transposeShift = 0) {
         ABCJS.renderAbc("paper", currentTuneABC, {
             responsive: "resize",
             visualTranspose: transposeShift,
+            preferredKeyProgressions: ["Db", "Ab", "Eb", "Bb", "F", "C"], // Suositaan b-sävellajeja
             scale: 1.1
         });
     } else {
