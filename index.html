@@ -43,6 +43,32 @@
             margin-top: 0;
         }
 
+        /* Latauspalkin tyylit */
+        #loader-container {
+            background-color: var(--card-bg);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .progress-bg {
+            background-color: #e0e0e0;
+            border-radius: 10px;
+            height: 12px;
+            width: 100%;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        #loader-bar {
+            background-color: var(--secondary-color);
+            height: 100%;
+            width: 0%;
+            transition: width 0.2s ease;
+        }
+
         .controls {
             background-color: var(--card-bg);
             padding: 15px;
@@ -146,6 +172,14 @@
             <h1>Notka-haitarin nuottihaku</h1>
             <p class="subtitle">Etsi kappaleita ja tarkista soveltuvuus Notka-haitarille (Gb3–Cb6)</p>
         </header>
+
+        <!-- Edistymispalkki tiedostojen lataukselle -->
+        <div id="loader-container">
+            <div>Ladataan tietokantoja... <span id="loader-percent">0%</span></div>
+            <div class="progress-bg">
+                <div id="loader-bar"></div>
+            </div>
+        </div>
 
         <div class="controls">
             <div class="control-group">
