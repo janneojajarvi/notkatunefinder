@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notka-haitarin nuottikirjasto</title>
+    <!-- ABCJS visualisointikirjasto -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/abcjs/6.2.2/abcjs-basic-min.js"></script>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+
+        p.subtitle {
+            color: #666;
+            margin-top: 0;
+        }
+
+        .controls {
+            background-color: var(--card-bg);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            flex: 1;
+            min-width: 200px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        label {
+            font-size: 0.9em;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        input[type="text"], select {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1em;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .tune-list-container {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+
+        ul#tuneList {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        ul#tuneList li:hover {
+            background-color: #f1f5f9;
+        }
+
+        /* Modal / Pop-up nuoteille */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background-color: var(--card-bg);
+            margin: 40px auto;
+            padding: 25px;
+            border-radius: 8px;
+            max-width: 850px;
+            width: 90%;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .close-btn {
+            position: absolute;
+            right: 20px;
+            top: 15px;
+            font-size: 28px;
+            font-weight: bold;
+            color: #aaa;
+            cursor: pointer;
+        }
+
+        .close-btn:hover {
+            color: #000;
+        }
+
+        #paper {
+            width: 100%;
+            margin-top: 15px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Notka-haitarin nuottihaku</h1>
+            <p class="subtitle">Etsi kappaleita ja tarkista soveltuvuus Notka-haitarille (Gb3–Cb6)</p>
+        </header>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="searchInput">Etsi kappaletta:</label>
+                <input type="text" id="searchInput" placeholder="Kirjoita kappaleen nimi...">
+            </div>
+            
+            <div class="control-group">
+                <label for="filterSelect">Näytä kappaleet:</label>
+                <select id="filterSelect">
+                    <option value="notka">Vain Notka-haitarille sopivat</option>
+                    <option value="all">Kaikki tietokannan kappaleet</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="tune-list-container">
+            <ul id="tuneList">
+                <!-- Kappaleluettelo generoidaan JavaScriptillä -->
+            </ul>
+        </div>
+    </div>
+
+    <!-- Nuottien tarkasteluikkuna (Modal) -->
+    <div id="tuneModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="document.getElementById('tuneModal').style.display='none'">&times;</span>
+            <h2 id="modalTitle">Kappaleen nimi</h2>
+            <div id="paper"></div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // Sulje modal klikkaamalla taustaa
+        window.onclick = function(event) {
+            const modal = document.getElementById('tuneModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        };
+    </script>
+</body>
+</html>
