@@ -8,7 +8,6 @@ const NOTKA_MIDI_SET = new Set([
 
 let abcDatabase = [];
 let currentTuneABC = "";
-let tunePitchInfo = [];
 
 // Ladattavat tietokantatiedostot
 const DATA_URLS = [
@@ -67,7 +66,7 @@ window.addEventListener("DOMContentLoaded", () => {
 });
 
 /**
- * Ladataan tiedostot asynkronisesti ja päivitetään edistymispalkkia
+ * Ladataan tiedostot skriptielementteinä ja kerätään globaaleihin muuttujiin määritellyt ABC-tiedot
  */
 async function loadGistData() {
     const loaderContainer = document.getElementById("loader-container");
@@ -79,17 +78,12 @@ async function loadGistData() {
     let totalFiles = DATA_URLS.length;
     let loadedFiles = 0;
 
+    // Taltioidaan ennen latausta globaalit muuttujat
+    const beforeKeys = new Set(Object.keys(window));
+
     for (let i = 0; i < totalFiles; i++) {
         const url = DATA_URLS[i];
-        try {
-            const response = await fetch(url);
-            if (response.ok) {
-                const text = await response.text();
-                parseAndAddAbcData(text);
-            }
-        } catch (err) {
-            console.warn(`Tiedoston ${url} lataus epäonnistui:`, err);
-        }
+        await loadScript(url).catch(err => console.warn(`Virhe ladattaessa ${url}:`, err));
 
         loadedFiles++;
         let percent = Math.round((loadedFiles / totalFiles) * 100);
@@ -97,7 +91,16 @@ async function loadGistData() {
         if (loaderPercent) loaderPercent.textContent = percent + "%";
     }
 
-    // Jarjestetaan kappaleet nimen mukaan
+    // Kerätään kaikki latauksen aikana luodut globaalit muuttujat tai taulukot
+    const afterKeys = Object.keys(window);
+    afterKeys.forEach(key => {
+        if (!beforeKeys.has(key)) {
+            let val = window[key];
+            parseAndAddAbcData(val);
+        }
+    });
+
+    // Järjestetään kappaleet nimen mukaan
     abcDatabase.sort((a, b) => a.title.localeCompare(b.title, 'fi'));
 
     if (loaderContainer) loaderContainer.style.display = "none";
@@ -105,17 +108,53 @@ async function loadGistData() {
 }
 
 /**
- * Jäsentää ladatun tiedoston sisältämän ABC-tekstin (tai globaalin JS-muuttujan)
+ * Apufunktio JS-tiedoston dynaamiseen lataamiseen
  */
-function parseAndAddAbcData(rawContent) {
-    // Mikäli tiedostossa määritellään muuttujia/merkkijonoja, poimitaan ABC-osat
+function loadScript(src) {
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+    });
+}
+
+/**
+ * Jäsentää ladatut ABC-merkkijonot tai -taulukot tietokantaan
+ */
+function parseAndAddAbcData(data) {
+    if (!data) return;
+
+    if (typeof data === 'string') {
+        processAbcString(data);
+    } else if (Array.isArray(data)) {
+        data.forEach(item => {
+            if (typeof item === 'string') {
+                processAbcString(item);
+            } else if (item && typeof item === 'object') {
+                let abcText = item.abc || item.code || item.tune || item.rawAbc || '';
+                if (abcText) processAbcString(abcText, item.title);
+            }
+        });
+    } else if (typeof data === 'object') {
+        Object.values(data).forEach(val => {
+            if (typeof val === 'string') processAbcString(val);
+        });
+    }
+}
+
+/**
+ * Pilkkoo ABC-merkkijonon erillisiksi kappaleiksi (X: ... koodilohkoiksi)
+ */
+function processAbcString(rawContent, defaultTitle = '') {
     const rawTunes = rawContent.split(/(?=\nX:|\r?\nX:|^X:)/);
 
     rawTunes.forEach(raw => {
         const trimmed = raw.trim();
         if (!trimmed || !trimmed.includes("X:")) return;
 
-        let title = "Nimetön kappale";
+        let title = defaultTitle || "Nimetön kappale";
         const titleMatch = trimmed.match(/^T:\s*(.*)$/m);
         if (titleMatch) {
             title = titleMatch[1].trim();
@@ -127,16 +166,19 @@ function parseAndAddAbcData(rawContent) {
             key = keyMatch[1].trim();
         }
 
-        abcDatabase.push({
-            title: title,
-            key: key,
-            rawAbc: trimmed
-        });
+        // Varmistetaan ettei lisätä samaa kappaletta tuplana
+        if (!abcDatabase.some(t => t.title === title && t.rawAbc === trimmed)) {
+            abcDatabase.push({
+                title: title,
+                key: key,
+                rawAbc: trimmed
+            });
+        }
     });
 }
 
 /**
- * Alustaa sovelluksen käyttöliittymän
+ * Alustaa käyttöliittymän
  */
 function initApp() {
     const filterSelect = document.getElementById('filterSelect');
@@ -163,9 +205,8 @@ function renderTuneList() {
 
     listEl.innerHTML = '';
 
-    // Rajoitetaan hakutulosten määrää suorituskyvyn takaamiseksi isoilla tietokannoilla
     let renderedCount = 0;
-    const maxRender = 500;
+    const maxRender = 300; // Rajoitus maks 300 kappaletta kerralla suorituskyvyn parantamiseksi
 
     for (let i = 0; i < abcDatabase.length; i++) {
         const tune = abcDatabase[i];
@@ -220,6 +261,10 @@ function renderTuneList() {
         renderedCount++;
 
         if (renderedCount >= maxRender) break;
+    }
+
+    if (renderedCount === 0) {
+        listEl.innerHTML = '<li style="padding: 15px; color: #666; text-align: center;">Ei kappaleita annetuilla hakuehdoilla.</li>';
     }
 }
 
