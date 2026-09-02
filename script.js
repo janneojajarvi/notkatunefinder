@@ -238,6 +238,37 @@ function selectTune(tune, fitInfo) {
     if (modal) modal.style.display = 'block';
 }
 
+function forceFlatsInAbc(abcText, transposeShift) {
+    // Rinnakkaiset b-sävellajit puoliasteikkojen mukaan (0, +1, +2, ..., +11)
+    const flatKeyMap = {
+        0: 'C',
+        1: 'Db',
+        2: 'D',
+        3: 'Eb',
+        4: 'E',
+        5: 'F',
+        6: 'Gb',
+        7: 'G',
+        8: 'Ab',
+        9: 'A',
+        10: 'Bb',
+        11: 'B'
+    };
+
+    // Muunnetaan K:-rivi pakottamalla b-sävellaji ABCJS:lle
+    return abcText.replace(/^K:\s*([A-Ga-g][#b]?)(.*)$/m, (match, keyBase, rest) => {
+        // Mikäli sävellaji tunnetaan, pakotetaan b-sävellajin nimi
+        let cleanKey = keyBase.toUpperCase();
+        if (cleanKey === 'F#') cleanKey = 'Gb';
+        if (cleanKey === 'C#') cleanKey = 'Db';
+        if (cleanKey === 'G#') cleanKey = 'Ab';
+        if (cleanKey === 'D#') cleanKey = 'Eb';
+        if (cleanKey === 'A#') cleanKey = 'Bb';
+        
+        return `K: ${cleanKey}${rest}`;
+    });
+}
+
 function getPitchValue(accidental, noteChar, octaveMarks, keyMap = {}) {
     let baseMap = {
         'C': 60, 'D': 62, 'E': 64, 'F': 65, 'G': 67, 'A': 69, 'B': 71, 'H': 71,
@@ -331,10 +362,17 @@ function renderAbc(transposeShift = 0) {
     if (!paper) return;
 
     if (typeof ABCJS !== 'undefined') {
-        ABCJS.renderAbc("paper", currentTuneABC, {
+        // Muokataan ABC-koodi estämään korotukset
+        let processedAbc = forceFlatsInAbc(currentTuneABC, transposeShift);
+
+        ABCJS.renderAbc("paper", processedAbc, {
             responsive: "resize",
             visualTranspose: transposeShift,
-            preferredKeyProgressions: ["Db", "Ab", "Eb", "Bb", "F", "C"], // Suositaan b-sävellajeja
+            /* Pakotetaan ABCJS valitsemaan yksinomaan b-sävellajit transponoinnissa */
+            preferredKeyProgressions: ["Db", "Ab", "Eb", "Bb", "F", "Gb", "Cb", "C"],
+            format: {
+                flataccidental: true
+            },
             scale: 1.1
         });
     } else {
