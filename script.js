@@ -474,7 +474,8 @@ var translations = {
             '<strong>Sopivuus %</strong> kertoo, kuinka moni melodian sävelistä löytyy Notkasta valitulla transponoinnilla. ✅ tarkoittaa, että kaikki sävelet sopivat.',
             '<strong>Suodatus:</strong> ”Vain täysin sopivat” näyttää vain ✅-kappaleet. ”Kaikki” järjestää tulokset parhaasta sopivuudesta alkaen.',
             '<strong>♭ −1 / ♯ +1 ja O− / O+</strong> muuttavat transponointia käsin. ✨ Auto palauttaa parhaan automaattisen valinnan.',
-            '<strong>Lataa ABC</strong> tallentaa kappaleen transponoituna Notkan sävellajiin.'
+            '<strong>Lataa ABC</strong> tallentaa kappaleen transponoituna Notkan sävellajiin.',
+            '<strong>🖨</strong> lataa nuottikuvan PDF-tiedostona tulostusta varten.'
         ],
         msgSearching: 'Haetaan...',
         msgLoadingLibrary: 'Kirjasto latautuu vielä, haku suoritetaan heti kun se on valmis...',
@@ -523,7 +524,8 @@ var translations = {
             '<strong>Fit %</strong> tells how many melody notes are found on the Notka with the chosen transposition. ✅ means every note fits.',
             '<strong>Filter:</strong> “Only fully fitting” shows only ✅ tunes. “All” sorts the results by best fit first.',
             '<strong>♭ −1 / ♯ +1 and O− / O+</strong> change the transposition manually. ✨ Auto restores the best automatic choice.',
-            '<strong>Download ABC</strong> saves the tune transposed to the Notka key.'
+            '<strong>Download ABC</strong> saves the tune transposed to the Notka key.',
+            '<strong>🖨</strong> downloads the notation as a PDF file for printing.'
         ],
         msgSearching: 'Searching...',
         msgLoadingLibrary: 'Library is still loading, the search will run as soon as it is ready...',
@@ -1110,6 +1112,131 @@ function updateLanguage(lang) {
 
 /* ---------------- Alustus ja tapahtumat ---------------- */
 
+
+/* ------------------------------------------------------------------ */
+/* Nuottikuvan PDF-lataus                                              */
+/* ------------------------------------------------------------------ */
+
+function downloadNotationPdf(svg) {
+    var PAGE_W = 1654, PAGE_H = 2339; // A4, 200 dpi
+    var MARGIN = 110, FOOTER_H = 90;
+    var contentW = PAGE_W - 2 * MARGIN;
+    var contentH = PAGE_H - MARGIN - FOOTER_H;
+
+    var viewBox = svg.viewBox && svg.viewBox.baseVal;
+    var svgW = (viewBox && viewBox.width) || svg.getBoundingClientRect().width || 740;
+    var svgH = (viewBox && viewBox.height) || svg.getBoundingClientRect().height || 400;
+    var scale = contentW / svgW;
+    var totalH = Math.ceil(svgH * scale);
+
+    // Rasteroidaan SVG sisällön leveydellä; tumman tilan CSS-värit eivät
+    // kulje serialisoinnin mukana, joten nuotit piirtyvät mustina.
+    var clone = svg.cloneNode(true);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', contentW);
+    clone.setAttribute('height', totalH);
+    var svgText = new XMLSerializer().serializeToString(clone);
+    var svgUrl = URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' }));
+
+    var img = new Image();
+    img.onload = function () {
+        URL.revokeObjectURL(svgUrl);
+        var pages = [];
+        for (var y = 0; y < totalH; y += contentH) {
+            var sliceH = Math.min(contentH, totalH - y);
+            var canvas = document.createElement('canvas');
+            canvas.width = PAGE_W;
+            canvas.height = PAGE_H;
+            var ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, PAGE_W, PAGE_H);
+            ctx.drawImage(img, 0, y, contentW, sliceH, MARGIN, MARGIN, contentW, sliceH);
+            ctx.fillStyle = '#000000';
+            ctx.font = '34px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('www.janneojajarvi.com', PAGE_W / 2, PAGE_H - 45);
+            pages.push(canvas.toDataURL('image/jpeg', 0.92));
+        }
+        var pdf = buildPdfFromJpegs(pages, PAGE_W, PAGE_H);
+        var titleEl = document.getElementById('tuneTitleDisplay');
+        var title = (titleEl && titleEl.textContent.trim()) || 'notka';
+        var url = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = title.replace(/[\/\\:\*\?"<>\|]/g, '_') + '-notka.pdf';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }, 100);
+    };
+    img.onerror = function () {
+        URL.revokeObjectURL(svgUrl);
+        window.print(); // varamenetelmä, jos rasterointi epäonnistuu
+    };
+    img.src = svgUrl;
+}
+
+// Rakentaa yksinkertaisen PDF:n JPEG-sivuista (yksi kuva per A4-sivu).
+function buildPdfFromJpegs(dataUrls, imgW, imgH) {
+    var enc = new TextEncoder();
+    var chunks = [];
+    var length = 0;
+    function push(bytes) { chunks.push(bytes); length += bytes.length; }
+    function pushText(str) { push(enc.encode(str)); }
+
+    var pageCount = dataUrls.length;
+    // Objektit: 1 Catalog, 2 Pages, sitten sivua kohti Page, Contents, Image.
+    var offsets = [];
+    function beginObj(num) {
+        offsets[num] = length;
+        pushText(num + ' 0 obj\n');
+    }
+
+    pushText('%PDF-1.4\n');
+    beginObj(1);
+    pushText('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+    beginObj(2);
+    var kids = [];
+    for (var i = 0; i < pageCount; i++) kids.push((3 + i * 3) + ' 0 R');
+    pushText('<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + pageCount + ' >>\nendobj\n');
+
+    for (var p = 0; p < pageCount; p++) {
+        var pageObj = 3 + p * 3, contentObj = pageObj + 1, imageObj = pageObj + 2;
+        beginObj(pageObj);
+        pushText('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] ' +
+            '/Resources << /XObject << /Im0 ' + imageObj + ' 0 R >> >> ' +
+            '/Contents ' + contentObj + ' 0 R >>\nendobj\n');
+        var content = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q\n';
+        beginObj(contentObj);
+        pushText('<< /Length ' + content.length + ' >>\nstream\n' + content + 'endstream\nendobj\n');
+        var b64 = dataUrls[p].split(',')[1];
+        var bin = atob(b64);
+        var jpeg = new Uint8Array(bin.length);
+        for (var j = 0; j < bin.length; j++) jpeg[j] = bin.charCodeAt(j);
+        beginObj(imageObj);
+        pushText('<< /Type /XObject /Subtype /Image /Width ' + imgW + ' /Height ' + imgH +
+            ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' +
+            jpeg.length + ' >>\nstream\n');
+        push(jpeg);
+        pushText('\nendstream\nendobj\n');
+    }
+
+    var xrefPos = length;
+    var total = 3 + pageCount * 3;
+    pushText('xref\n0 ' + total + '\n0000000000 65535 f \n');
+    for (var n = 1; n < total; n++) {
+        pushText(('0000000000' + offsets[n]).slice(-10) + ' 00000 n \n');
+    }
+    pushText('trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n');
+
+    var out = new Uint8Array(length);
+    var pos = 0;
+    chunks.forEach(function (c) { out.set(c, pos); pos += c.length; });
+    return out;
+}
+
 function init() {
     updateLanguage(currentLang());
 
@@ -1188,20 +1315,17 @@ function init() {
         }, 100);
     };
 
-    // Tulostus
+    // Tulostus / PDF: nuottikuva muutetaan selaimessa A4-PDF:ksi ja
+    // ladataan tiedostona. window.print() ei toimi kaikissa puhelimen
+    // selaimissa (mm. sovellusten sisäisissä näkymissä), joten PDF
+    // tehdään itse: SVG -> canvas -> JPEG-sivut -> PDF.
     document.getElementById('printBtn').onclick = function () {
-        var wasDarkMode = document.body.classList.contains('dark-mode');
-        if (wasDarkMode) {
-            document.body.classList.remove('dark-mode');
-            processAbc();
+        var svg = document.querySelector('#paper svg');
+        if (!svg) {
+            alert(t().msgNoDownload);
+            return;
         }
-        setTimeout(function () {
-            window.print();
-            if (wasDarkMode) {
-                document.body.classList.add('dark-mode');
-                processAbc();
-            }
-        }, 100);
+        downloadNotationPdf(svg);
     };
 
     // Transponointi käsin ja automaattisesti
