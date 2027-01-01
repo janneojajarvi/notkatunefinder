@@ -477,6 +477,7 @@ var translations = {
             '<strong>Lataa ABC</strong> tallentaa kappaleen transponoituna Notkan sävellajiin.'
         ],
         msgSearching: 'Haetaan...',
+        msgLoadingLibrary: 'Kirjasto latautuu vielä, haku suoritetaan heti kun se on valmis...',
         msgRandomizing: 'Arvotaan sopivaa kappaletta...',
         msgNotFound: 'Ei löytynyt sopivaa biisiä, kokeile uudestaan.',
         msgNotFoundSrch: 'Ei löytynyt sopivia kappaleita.',
@@ -525,6 +526,7 @@ var translations = {
             '<strong>Download ABC</strong> saves the tune transposed to the Notka key.'
         ],
         msgSearching: 'Searching...',
+        msgLoadingLibrary: 'Library is still loading, the search will run as soon as it is ready...',
         msgRandomizing: 'Picking a random song...',
         msgNotFound: 'No suitable song found, try again.',
         msgNotFoundSrch: 'No matching songs found.',
@@ -571,6 +573,8 @@ function escapeHtml(str) {
 function signed(n) { return (n > 0 ? '+' : '') + n; }
 
 var library = [];
+var libraryReady = false;
+var pendingAction = null;
 var currentShift = 0;
 var manualOverride = false;
 var synthControl = null;
@@ -655,7 +659,14 @@ async function loadLibrary() {
     setTimeout(function () { loaderContainer.style.display = 'none'; }, 800);
     console.log('KAIKKI LADATTU:', library.length);
 
-    if (!els.abcInput.value) pickRandomTune();
+    libraryReady = true;
+    if (pendingAction) {
+        var action = pendingAction;
+        pendingAction = null;
+        action();
+    } else if (!els.abcInput.value) {
+        pickRandomTune();
+    }
 }
 
 function tuneTitle(abc) {
@@ -908,6 +919,11 @@ function renderRows(rows, icon) {
 function searchTunes() {
     var q = els.searchInput.value.toLowerCase().trim();
     if (!q) return;
+    if (!libraryReady) {
+        pendingAction = searchTunes;
+        setStatusText(t().msgLoadingLibrary);
+        return;
+    }
     var filterMode = els.filterSelect.value;
     var token = ++searchToken;
     els.searchResults.innerHTML = '';
@@ -978,6 +994,11 @@ async function fetchFromTheSession(query, filterMode, token) {
 }
 
 function genreSearch(genre) {
+    if (!libraryReady) {
+        pendingAction = function () { genreSearch(genre); };
+        setStatusText(t().msgLoadingLibrary);
+        return;
+    }
     var filterMode = els.filterSelect.value;
     var token = ++searchToken;
     els.searchResults.innerHTML = '';
@@ -999,6 +1020,11 @@ function genreSearch(genre) {
 }
 
 function pickRandomTune() {
+    if (!libraryReady) {
+        pendingAction = pickRandomTune;
+        setStatusText(t().msgLoadingLibrary);
+        return;
+    }
     var filterMode = els.filterSelect.value;
     if (!library.length) return;
     setStatusText(t().msgRandomizing);
