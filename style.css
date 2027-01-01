@@ -542,3 +542,80 @@ textarea, select, input[type="text"] {
         .abcjs-inline-audio {
     min-height: 40px; /* Varmistaa, että säädin mahtuu näkyviin */
 }
+
+} /* Sulkee yllä olevan @media print -lohkon, joka jäi alkuperäisessä
+     tyylitiedostossa sulkematta; seuraavat säännöt ovat yleisiä. */
+
+/* NotkaTune Finder: lisäykset harptunen tyyliin */
+.header-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.header-row h1 { margin: 0; }
+.header-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+#loader-container {
+    width: 100%;
+    max-width: 420px;
+    margin: 20px auto;
+    text-align: center;
+    font-family: sans-serif;
+}
+#loader-text { margin-bottom: 6px; font-size: 14px; color: #444; }
+body.dark-mode #loader-text { color: #ccc; }
+#loader-bar-wrapper {
+    width: 100%;
+    height: 20px;
+    background: #ddd;
+    border-radius: 10px;
+    overflow: hidden;
+}
+#loader-bar {
+    width: 0%;
+    height: 100%;
+    background: #4caf50;
+    transition: width 0.2s;
+}
+#loader-percent { margin-top: 6px; font-size: 13px; }
+.status-bar { flex-wrap: wrap; gap: 6px 14px; }
+.instrument-info {
+    background: #e3f2fd;
+    border-left: 5px solid var(--primary);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-weight: bold;
+    font-size: 0.95rem;
+    line-height: 1.35;
+}
+body.dark-mode .instrument-info { background: #263238; }
+.transpose-row { flex-wrap: wrap; }
+.search-results { max-height: 320px; }
+.search-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+.fit-badge {
+    flex: 0 0 auto;
+    font-size: 0.8rem;
+    font-weight: bold;
+    padding: 3px 9px;
+    border-radius: 12px;
+    background: #fff3e0;
+    color: #e65100;
+    white-space: nowrap;
+}
+.fit-badge.fit-exact { background: #e6f4ea; color: #137333; }
+body.dark-mode .fit-badge { background: #4a3421; color: #ffcc80; }
+body.dark-mode .fit-badge.fit-exact { background: #1e3a24; color: #81c995; }
+@media print {
+    .header-row, footer { display: none !important; }
+}

@@ -3,224 +3,160 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Notka-haitarin nuottikirjasto</title>
-    <!-- ABCJS visualisointikirjasto -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>NotkaTune Finder Beta V1.0</title>
+    <meta name="description" content="Etsi kappaleita Notka-haitarille. Työkalu transponoi kappaleet automaattisesti Notkan säveliin mahdollisimman sopivaksi.">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/abcjs/6.2.2/abcjs-basic-min.js"></script>
-    <style>
-        :root {
-            --primary-color: #2c3e50;
-            --secondary-color: #3498db;
-            --bg-color: #f8f9fa;
-            --card-bg: #ffffff;
-            --text-color: #333333;
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            margin: 0;
-            padding: 20px;
-        }
-
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-        }
-
-        header {
-            text-align: center;
-            margin-bottom: 25px;
-        }
-
-        h1 {
-            color: var(--primary-color);
-            margin-bottom: 5px;
-        }
-
-        p.subtitle {
-            color: #666;
-            margin-top: 0;
-        }
-
-        /* Latauspalkin tyylit */
-        #loader-container {
-            background-color: var(--card-bg);
-            padding: 15px;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-            margin-bottom: 20px;
-            text-align: center;
-        }
-
-        .progress-bg {
-            background-color: #e0e0e0;
-            border-radius: 10px;
-            height: 12px;
-            width: 100%;
-            overflow: hidden;
-            margin-top: 8px;
-        }
-
-        #loader-bar {
-            background-color: var(--secondary-color);
-            height: 100%;
-            width: 0%;
-            transition: width 0.2s ease;
-        }
-
-        .controls {
-            background-color: var(--card-bg);
-            padding: 15px;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-            margin-bottom: 20px;
-            display: flex;
-            gap: 15px;
-            flex-wrap: wrap;
-        }
-
-        .control-group {
-            flex: 1;
-            min-width: 200px;
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
-
-        label {
-            font-size: 0.9em;
-            font-weight: bold;
-            color: var(--primary-color);
-        }
-
-        input[type="text"], select {
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            font-size: 1em;
-            width: 100%;
-            box-sizing: border-box;
-        }
-
-        .tune-list-container {
-            background-color: var(--card-bg);
-            border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-            overflow: hidden;
-        }
-
-        ul#tuneList {
-            list-style-type: none;
-            padding: 0;
-            margin: 0;
-        }
-
-        ul#tuneList li:hover {
-            background-color: #f1f5f9;
-        }
-
-        /* Modal / Pop-up nuoteille */
-        .modal {
-            display: none;
-            position: fixed;
-            z-index: 1000;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0, 0, 0, 0.6);
-            overflow-y: auto;
-        }
-
-        .modal-content {
-            background-color: var(--card-bg);
-            margin: 40px auto;
-            padding: 25px;
-            border-radius: 8px;
-            max-width: 850px;
-            width: 90%;
-            position: relative;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-        }
-
-        .close-btn {
-            position: absolute;
-            right: 20px;
-            top: 15px;
-            font-size: 28px;
-            font-weight: bold;
-            color: #aaa;
-            cursor: pointer;
-        }
-
-        .close-btn:hover {
-            color: #000;
-        }
-
-        #paper {
-            width: 100%;
-            margin-top: 15px;
-            overflow-x: auto;
-        }
-    </style>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/abcjs@6.2.2/abcjs-audio.css">
 </head>
+
 <body>
+  <div class="site-tag">
+  www.janneojajarvi.com
+</div>
 
-    <div class="container">
-        <header>
-            <h1>Notka-haitarin nuottihaku</h1>
-            <p class="subtitle">Etsi kappaleita ja tarkista soveltuvuus Notka-haitarille (Gb3–Cb6)</p>
-        </header>
+<div class="container">
+    <div class="header-row">
+    <h1>🎶 NotkaTune Finder Beta V1.0</h1>
+    <div class="header-buttons">
+    <button id="shareAppBtn" class="btn-sha">🔗 Jaa</button>
+    <button id="downloadAbcBtn" class="btn-sha" style="background-color: #2ecc71;">📥 Lataa ABC</button>
+      <button id="infoBtn" class="btn-sec" style="padding: 5px 10px; font-size: 0.8rem;">ℹ️ Ohje</button>
+      <button id="langFi" class="btn-sec" style="padding: 5px; font-size: 0.8rem;">🇫🇮</button>
+<button id="langEn" class="btn-sec" style="padding: 5px; font-size: 0.8rem;">🇬🇧</button>
+    <button id="darkModeToggle" class="btn-sec" style="padding: 5px 10px; font-size: 0.8rem;">🌙</button>
+    </div>
+</div>
 
-        <!-- Edistymispalkki tiedostojen lataukselle -->
-        <div id="loader-container">
-            <div>Ladataan tietokantoja... <span id="loader-percent">0%</span></div>
-            <div class="progress-bg">
-                <div id="loader-bar"></div>
-            </div>
-        </div>
+    <div class="card">
+     <div id="loader-container">
 
-        <div class="controls">
-            <div class="control-group">
-                <label for="searchInput">Etsi kappaletta:</label>
-                <input type="text" id="searchInput" placeholder="Kirjoita kappaleen nimi...">
-            </div>
-            
-            <div class="control-group">
-                <label for="filterSelect">Näytä kappaleet:</label>
-                <select id="filterSelect">
-                    <option value="notka">Vain Notka-haitarille sopivat</option>
-                    <option value="all">Kaikki tietokannan kappaleet</option>
-                </select>
-            </div>
-        </div>
+    <div id="loader-text">Ladataan nuotteja..  / Loading tunes...</div>
 
-        <div class="tune-list-container">
-            <ul id="tuneList">
-                <!-- Kappaleluettelo generoidaan JavaScriptillä -->
-            </ul>
+    <div id="loader-bar-wrapper">
+        <div id="loader-bar"></div>
+    </div>
+
+    <div id="loader-percent">0%</div>
+
+</div>
+    <div id="tuneTitleDisplay" style="text-align: center; font-weight: bold; font-size: 1.1rem; margin-bottom: 10px; color: var(--primary);"></div>
+
+    <div class="status-bar" id="status-display">
+            <span>Sävellaji: -</span>
+            <span>Transponointi: -</span>
+            <span>Notka-sopivuus: -</span>
         </div>
     </div>
 
-    <!-- Nuottien tarkasteluikkuna (Modal) -->
-    <div id="tuneModal" class="modal">
-        <div class="modal-content">
-            <span class="close-btn" onclick="document.getElementById('tuneModal').style.display='none'">&times;</span>
-            <h2 id="modalTitle">Kappaleen nimi</h2>
-            <div id="paper"></div>
+    <div class="card" style="position:relative;">
+        <label id="labelLibrary">Kirjasto &amp; Haku</label>
+      <small><div id="labelSources" class="library-sources"></div></small>
+
+        <div class="row" style="margin-top:5px; margin-bottom:10px; flex-wrap: wrap;">
+            <input type="text" id="searchInput" style="flex:1; padding:12px; border-radius:6px; border:1px solid #ddd;" placeholder="Hae biisiä... / Search for a tune...">
+            <button id="searchBtn">Etsi</button>
+            <button id="randomBtn">🎲 Arvo</button>
+          <div class="genre-buttons">
+
+    <button class="genre-btn" data-genre="Polska">Polska</button>
+    <button class="genre-btn" data-genre="Schottis">Schottis</button>
+    <button class="genre-btn" data-genre="Waltz">Waltz</button>
+    <button class="genre-btn" data-genre="Engelska">Engelska</button>
+    <button class="genre-btn" data-genre="Reel">Reel</button>
+    <button class="genre-btn" data-genre="Hornpipe">Hornpipe</button>
+    <button class="genre-btn" data-genre="Jig">Jig</button>
+    <button class="genre-btn" data-genre="Marsch">Marsch</button>
+</div>
+
+<div id="filterSelectContainer">
+    <label for="filterSelect" id="labelFilter"><strong>Suodatus:</strong></label>
+    <select id="filterSelect" style="flex:1;">
+        <option value="exact">Vain täysin Notkalle sopivat (✅)</option>
+        <option value="all">Kaikki kappaleet (parhaat ensin)</option>
+    </select>
+</div>
+
+        </div>
+        <div id="searchResults" class="search-results"></div>
+        <div class="row">
+            <select id="favoritesSelect" style="flex:1;">
+                <option value="">-- Omat tallennukset --</option>
+            </select>
+            <button id="deleteFavBtn" class="btn-opt" style="background:#f44336;">Poista</button>
+
         </div>
     </div>
 
-    <script src="script.js"></script>
-    <script>
-        // Sulje modal klikkaamalla taustaa
-        window.onclick = function(event) {
-            const modal = document.getElementById('tuneModal');
-            if (event.target === modal) {
-                modal.style.display = 'none';
-            }
-        };
-    </script>
-</body>
+    <div class="grid-controls">
+            <div class="control-group-box">
+                <div class="control-unit">
+                    <label id="labelInstrument">Soitin</label>
+                    <div class="instrument-info" id="instrumentInfo">Notka-haitari (Gb)<br><small>Gb3–Cb6 + D4</small></div>
+                </div>
+                <div class="control-unit">
+                    <label id="labelTempo">Tempo (BPM)</label>
+                    <div class="row">
+                        <input type="range" id="tempoRange" min="40" max="240" value="100">
+                        <span id="tempoDisplay" class="display-val">100</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-unit" style="grid-column: span 2;">
+                <label id="labelSettings">Säädöt &amp; Toiminnot</label>
+                <div class="row transpose-row">
+                    <button id="transposeDown" class="btn-sec" title="-1 puolisävelaskel">♭ −1</button>
+                    <span id="transposeDisplay" class="display-val" title="Transponointi puolisävelaskelina">0</span>
+                    <button id="transposeUp" class="btn-sec" title="+1 puolisävelaskel">♯ +1</button>
+                    <button id="octaveDown" class="btn-sec">O−</button>
+                    <span id="octaveDisplay" class="display-val">0</span>
+                    <button id="octaveUp" class="btn-sec">O+</button>
+                    <button id="autoTransposeBtn" class="btn-opt" title="Etsi automaattisesti paras transponointi Notkan säveliin">✨ Auto</button>
+                </div>
+                <div class="row" style="margin-top:8px;">
+                    <button id="playBtn" class="btn-action" style="flex-grow:2">▶ Soita</button>
+                    <button id="stopBtn" class="btn-opt" style="background:#f44336; flex-grow:1">⏹</button>
+                    <button id="saveFavBtn" style="background:var(--pink);">❤</button>
+                    <button id="printBtn" class="btn-sec">🖨</button>
+
+                </div>
+            </div>
+        </div>
+        <textarea id="abcInput" placeholder="Kirjoita tai liitä ABC-koodi tähän..."></textarea>
+    </div>
+
+    <div id="audio-interface">
+        <div id="audio-control"></div>
+    </div>
+
+    <div id="paper"></div>
+  <div class="print-footer">www.janneojajarvi.com</div>
+</div>
+
+          <footer style="text-align: center; padding: 20px; font-size: 0.9em; color: #666;">
+  © Janne Ojajärvi
+</footer>
+
+<div id="infoModal" class="modal">
+    <div class="modal-content" style="color: var(--text-color) !important;">
+        <span class="close">&times;</span>
+        <h2 id="modalTitle">NotkaTune Finder – ohje</h2>
+        <hr>
+        <ul id="instructionsList" style="text-align: left; line-height: 1.6; color: var(--text-color);">
+            <li><strong>Automaattinen transponointi:</strong> kappale siirretään sävellajiin ja oktaaviin, jossa mahdollisimman moni sävel osuu Notka-haitarin säveliin.</li>
+            <li><strong>Notkan sävelet:</strong> Gb3 Ab3 Bb3 Cb4 Db4 D4 Eb4 F4 Gb4 Ab4 Bb4 Cb5 Db5 Eb5 F5 Gb5 Ab5 Bb5 Cb6.</li>
+            <li><strong>Sopivuus %</strong> kertoo, kuinka moni melodian sävelistä löytyy Notkasta valitulla transponoinnilla. ✅ tarkoittaa, että kaikki sävelet sopivat.</li>
+            <li><strong>Suodatus:</strong> ”Vain täysin sopivat” näyttää vain ✅-kappaleet. ”Kaikki” järjestää tulokset parhaasta sopivuudesta alkaen.</li>
+            <li><strong>♭ −1 / ♯ +1 ja O− / O+</strong> muuttavat transponointia käsin. ✨ Auto palauttaa parhaan automaattisen valinnan.</li>
+            <li><strong>Lataa ABC</strong> tallentaa kappaleen transponoituna Notkan sävellajiin.</li>
+        </ul>
+        <p id="modalFooter"><small>Pisteytys painottaa pitkiä, tahdin alussa olevia ja fraasin päättäviä säveliä, kuten pitkistool-työkalun Hae 5 -haku.</small></p>
+    </div>
+</div>
+
+          <script src="script.js"></script>
+          </body>
 </html>
